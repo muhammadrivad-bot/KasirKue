@@ -549,6 +549,14 @@ select.input { cursor: pointer; padding-right: 36px; background-image: url("data
 
 .input-table { min-height: 36px; padding: 7px 10px; font-size: 0.8rem; }
 .copy-source-meta { font-size: 0.76rem; color: #6B7C76; white-space: nowrap; }
+.cart-pay-top{display:inline-flex;gap:8px;align-items:center;white-space:nowrap;padding:10px 14px;font-size:0.82rem;}
+.cart-pay-top span:last-child{font-weight:800;}
+.input-static{display:flex;align-items:center;min-height:44px;background:#F7FAF8;color:#6B7C76;font-size:0.8rem;line-height:1.5;}
+@media (max-width: 768px){
+  .cart-head{flex-wrap:wrap;gap:10px;}
+  .cart-head-actions{width:100%;justify-content:flex-start;flex-wrap:wrap;}
+  .cart-pay-top{width:100%;justify-content:space-between;}
+}
 
 
 /* ============ RESPONSIVE ============ */

@@ -48,6 +48,8 @@ document.addEventListener('DOMContentLoaded', () => {
   bindNavigation(); bindTopbar(); bindPOS(); bindInventory(); bindTransactions(); bindSettings(); bindModals();
   applySettingsToUI(); setDefaultDates(); refreshAll(); setSalesRange('weekly');
   autoSyncFromSheet();
+  // Sinkron berkala agar Dashboard tetap sama antar device tanpa refresh manual
+  setInterval(autoSyncFromSheet, 30000);
 });
 function setDefaultDates(){ const t=todayISO(); if($('invDate')) $('invDate').value=t; if($('copyTargetDate')) $('copyTargetDate').value=t; }
 function refreshAll(){ renderDashboard(); renderProductGrid(); renderCart(); renderInventoryTable(); renderTransactionsTable(); renderHeldBadge(); updateHeaderDate(); syncSettingsForm(); }
@@ -352,22 +354,132 @@ function normalizeSheetCsvUrl(url){ const s=(url||'').trim(); if(!s) return ''; 
 function isAppsScriptUrl(url){ return /script\.google\.com\/macros\/s\//.test(url||''); }
 function rowsFromObjects(objects){ return (objects||[]).map(obj=>{ const norm={}; Object.keys(obj||{}).forEach(k=>{norm[normalizeHeader(k)]=obj[k];}); const get=(...names)=>{ for(const n of names){ if(norm[n]!==undefined && norm[n]!=='' && norm[n]!==null) return norm[n]; const hit=Object.keys(obj||{}).find(k=>normalizeHeader(k)===n); if(hit && obj[hit]!=='' && obj[hit]!==undefined && obj[hit]!==null) return obj[hit]; } return ''; }; return { date:normalizeDateCell(get('tanggal','date','tgl')), name:String(get('namaitem','nama','item','produk','product','namabarang')||'').trim(), stock:Math.max(0,Math.floor(parseNumber(get('stok','stock','totalstok','totalstock','jumlahstok')))), forSale:Math.max(0,Math.floor(parseNumber(get('itemdijual','dijual','qtyjual','jumlahdijual','forsale','akandijual')))), cost:Math.max(0,parseNumber(get('hpp','modal','hargamodal','cost','hargabeli'))), price:Math.max(0,parseNumber(get('hargajual','harga','price'))), note:String(get('catatan','note','notes','keterangan')||'').trim(), sold:Math.max(0,Math.floor(parseNumber(get('terjual','sold','qtyterjual')))), hasSold:get('terjual','sold','qtyterjual')!=='', hasCost:get('hpp','modal','hargamodal','cost','hargabeli')!=='', hasNote:get('catatan','note','notes','keterangan')!=='' }; }).filter(r=>r.name && normalizeHeader(r.name)!=='namaitem' && normalizeHeader(r.name)!=='nama'); }
 function mergeInventoryRows(parsedRows){ let imported=0,updated=0; for(const r of parsedRows){ if(!r.name) continue; const ex=DB.inventory.find(p=>(p.date||'')===r.date && (p.name||'').toLowerCase()===r.name.toLowerCase()); if(ex){ ex.stock=r.stock; ex.forSale=r.forSale||r.stock; if(r.hasCost) ex.cost=r.cost; if(r.price>0) ex.price=r.price; if(r.hasNote) ex.note=r.note; if(r.hasSold) ex.sold=r.sold; ex.updatedAt=nowISO(); updated++; } else { DB.inventory.push({id:uid('p'),date:r.date,name:r.name,sku:'',stock:r.stock,forSale:r.forSale||r.stock,cost:r.cost,price:r.price,note:r.note,sold:r.sold,createdAt:nowISO()}); imported++; } } return {imported,updated}; }
-async function rowsFromObjectsFromUrl(url){ const res=await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error(`HTTP ${res.status}`); const data=await res.json(); const objects=Array.isArray(data)?data:(Array.isArray(data.rows)?data.rows:[]); return rowsFromObjects(objects); }
-async function pullFromSheet(opts={}){ const silent=!!opts.silent; let url=(SETTINGS.sheetCsvUrl||'').trim(); const webhookUrl=(SETTINGS.sheetWebhookUrl||'').trim(); if(!url && !webhookUrl){ if(!silent) toast('Isi dulu URL Web App (Apps Script) di Pengaturan & Data.','warn'); return {skipped:true}; } const btn=$('btnPullSheet'); const orig=btn?btn.textContent:''; if(btn){btn.disabled=true; btn.textContent='Menarik data...';}
+function normalizeSheetTransaction(t){
+  if(!t || typeof t!=='object') return null;
+  const id=String(t.id||'').trim();
+  if(!id) return null;
+  const items=Array.isArray(t.items)?t.items.map(it=>({
+    productId:it.productId||'',
+    name:String(it.name||''),
+    qty:Math.max(0,Math.floor(parseNumber(it.qty))),
+    price:Math.max(0,parseNumber(it.price)),
+    cost:Math.max(0,parseNumber(it.cost)),
+    subtotal:Math.max(0,parseNumber(it.subtotal!==undefined?it.subtotal:(parseNumber(it.price)*parseNumber(it.qty))))
+  })):[];
+  return {
+    id,
+    date:String(t.date||''),
+    dateKey:t.dateKey||todayISO(),
+    items,
+    total:Math.max(0,parseNumber(t.total)),
+    method:t.method||'Tunai',
+    received:Math.max(0,parseNumber(t.received)),
+    change:Math.max(0,parseNumber(t.change)),
+    status:t.status||'done',
+    note:t.note||''
+  };
+}
+function mergeSheetTransactions(list){
+  let added=0,updated=0;
+  for(const raw of list){
+    const t=normalizeSheetTransaction(raw);
+    if(!t) continue;
+    const ex=DB.transactions.find(x=>x.id===t.id);
+    if(ex){ Object.assign(ex,t); updated++; }
+    else { DB.transactions.push(t); added++; }
+  }
+  DB.transactions.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  return {added,updated};
+}
+async function fetchSheetPayload(url){
+  const res=await fetch(url,{cache:'no-store'});
+  if(!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data=await res.json();
+  if(data && data.ok===false) throw new Error(data.error||'Apps Script error');
+  const objects=Array.isArray(data)?data:(Array.isArray(data.rows)?data.rows:[]);
+  const txObjects=Array.isArray(data)?[]:(Array.isArray(data.transactions)?data.transactions:[]);
+  return {inventory:rowsFromObjects(objects),transactions:txObjects};
+}
+async function rowsFromObjectsFromUrl(url){ return (await fetchSheetPayload(url)).inventory; }
+async function pullFromSheet(opts={}){
+  const silent=!!opts.silent;
+  let url=(SETTINGS.sheetCsvUrl||'').trim();
+  const webhookUrl=(SETTINGS.sheetWebhookUrl||'').trim();
+  if(!url && !webhookUrl){ if(!silent) toast('Isi dulu URL Web App (Apps Script) di Pengaturan & Data.','warn'); return {skipped:true}; }
+  const btn=$('btnPullSheet'); const orig=btn?btn.textContent:'';
+  if(btn){ btn.disabled=true; btn.textContent='Menarik data...'; }
   try{
-    let parsed=null, source=''; let lastErr=null;
-    const tryCsv=async()=>{ const fetchUrl=normalizeSheetCsvUrl(url); const res=await fetch(fetchUrl,{cache:'no-store'}); if(!res.ok) throw new Error(`HTTP ${res.status}`); const text=await res.text(); const rows=parseCSV(text); if(rows.length<2) return []; const header=rows[0].map(h=>normalizeHeader(h)); const idx=(names)=>header.findIndex(h=>names.includes(h)); const iDate=idx(['tanggal','date','tgl']); const iName=idx(['namaitem','nama','item','produk','product','namabarang']); const iStock=idx(['stok','stock','totalstok','totalstock','jumlahstok']); const iForSale=idx(['itemdijual','dijual','qtyjual','jumlahdijual','forsale','akandijual']); const iCost=idx(['hpp','modal','hargamodal','cost','hargabeli']); const iPrice=idx(['hargajual','harga','price','hargayangakandijual']); const iNote=idx(['catatan','note','notes','keterangan']); const iSold=idx(['terjual','sold','qtyterjual']); if(iName===-1) throw new Error('Kolom "Nama Item" tidak ditemukan di sheet.'); const out=[]; for(let r=1;r<rows.length;r++){ const row=rows[r]; if(!row||row.every(c=>String(c||'').trim()==='')) continue; const name=String(row[iName]||'').trim(); if(!name) continue; if(normalizeHeader(name)==='namaitem'||normalizeHeader(name)==='nama') continue; out.push({date:iDate>=0?normalizeDateCell(row[iDate]):todayISO(), name, stock:iStock>=0?Math.max(0,Math.floor(parseNumber(row[iStock]))):0, forSale:iForSale>=0?Math.max(0,Math.floor(parseNumber(row[iForSale]))):(iStock>=0?Math.max(0,Math.floor(parseNumber(row[iStock]))):0), cost:iCost>=0?Math.max(0,parseNumber(row[iCost])):0, price:iPrice>=0?Math.max(0,parseNumber(row[iPrice])):0, note:iNote>=0?String(row[iNote]||'').trim():'', sold:iSold>=0?Math.max(0,Math.floor(parseNumber(row[iSold]))):0, hasSold:iSold>=0, hasCost:iCost>=0, hasNote:iNote>=0}); } return out; };
-    const tryWebhook=async()=>rowsFromObjectsFromUrl(webhookUrl);
-    // Prefer Web App (Apps Script) because it reads the real sheet data reliably.
-    if(webhookUrl){ try{ parsed=await tryWebhook(); source='Web App'; } catch(e){ lastErr=e; console.warn('Webhook GET failed, will try CSV',e); } }
-    if((!parsed||parsed.length===0) && url && !isAppsScriptUrl(url)){ try{ const csv=await tryCsv(); if(csv && csv.length>0){ parsed=csv; source='Sheet CSV'; } else if(!parsed) { parsed=csv; source='Sheet CSV'; } } catch(e){ lastErr=e; console.warn('CSV pull failed',e); } }
-    if(url && isAppsScriptUrl(url) && (!parsed||parsed.length===0)){ try{ parsed=await rowsFromObjectsFromUrl(url); source='Web App'; } catch(e){ lastErr=e; } }
+    let parsed=null, txList=[], source='', lastErr=null;
+    const tryCsv=async()=>{
+      const fetchUrl=normalizeSheetCsvUrl(url);
+      const res=await fetch(fetchUrl,{cache:'no-store'});
+      if(!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text=await res.text(); const rows=parseCSV(text);
+      if(rows.length<2) return [];
+      const header=rows[0].map(h=>normalizeHeader(h));
+      const idx=(names)=>header.findIndex(h=>names.includes(h));
+      const iDate=idx(['tanggal','date','tgl']);
+      const iName=idx(['namaitem','nama','item','produk','product','namabarang']);
+      const iStock=idx(['stok','stock','totalstok','totalstock','jumlahstok']);
+      const iForSale=idx(['itemdijual','dijual','qtyjual','jumlahdijual','forsale','akandijual']);
+      const iCost=idx(['hpp','modal','hargamodal','cost','hargabeli']);
+      const iPrice=idx(['hargajual','harga','price','hargayangakandijual']);
+      const iNote=idx(['catatan','note','notes','keterangan']);
+      const iSold=idx(['terjual','sold','qtyterjual']);
+      if(iName===-1) throw new Error('Kolom "Nama Item" tidak ditemukan di sheet.');
+      const out=[];
+      for(let r=1;r<rows.length;r++){
+        const row=rows[r];
+        if(!row||row.every(c=>String(c||'').trim()==='')) continue;
+        const name=String(row[iName]||'').trim();
+        if(!name) continue;
+        if(normalizeHeader(name)==='namaitem'||normalizeHeader(name)==='nama') continue;
+        out.push({
+          date:iDate>=0?normalizeDateCell(row[iDate]):todayISO(), name,
+          stock:iStock>=0?Math.max(0,Math.floor(parseNumber(row[iStock]))):0,
+          forSale:iForSale>=0?Math.max(0,Math.floor(parseNumber(row[iForSale]))):(iStock>=0?Math.max(0,Math.floor(parseNumber(row[iStock]))):0),
+          cost:iCost>=0?Math.max(0,parseNumber(row[iCost])):0,
+          price:iPrice>=0?Math.max(0,parseNumber(row[iPrice])):0,
+          note:iNote>=0?String(row[iNote]||'').trim():'',
+          sold:iSold>=0?Math.max(0,Math.floor(parseNumber(row[iSold]))):0,
+          hasSold:iSold>=0, hasCost:iCost>=0, hasNote:iNote>=0
+        });
+      }
+      return out;
+    };
+    // Utamakan Web App (Apps Script): mengembalikan barang + transaksi sekaligus
+    if(webhookUrl){
+      try{ const p=await fetchSheetPayload(webhookUrl); parsed=p.inventory; txList=p.transactions||[]; source='Web App'; }
+      catch(e){ lastErr=e; console.warn('Webhook GET failed, will try CSV',e); }
+    }
+    if((!parsed||parsed.length===0) && url && !isAppsScriptUrl(url)){
+      try{ const csv=await tryCsv(); if(csv && csv.length>0){ parsed=csv; source='Sheet CSV'; } else if(!parsed){ parsed=csv; source='Sheet CSV'; } }
+      catch(e){ lastErr=e; console.warn('CSV pull failed',e); }
+    }
+    if(url && isAppsScriptUrl(url) && (!parsed||parsed.length===0)){
+      try{ const p=await fetchSheetPayload(url); if(p.inventory.length||p.transactions.length){ parsed=p.inventory; txList=p.transactions||[]; source='Web App'; } }
+      catch(e){ lastErr=e; }
+    }
     if(!parsed && lastErr) throw lastErr;
     if(!parsed) throw new Error('Tidak ada sumber data yang bisa dibaca. Periksa URL Web App (Apps Script) dan pastikan deployment aktif.');
-    if(parsed.length===0){ if($('footerSync')) $('footerSync').textContent='Belum ada data · v20261225c'; if(!silent) toast('Data barang kosong dari '+(source||'sumber')+'. Pastikan tab "Stock" punya header (Tanggal, Nama Item, Stok, Item Dijual, HPP, Harga Jual, Terjual, Catatan) dan data.','warn'); return {empty:true,source}; }
-    const {imported,updated}=mergeInventoryRows(parsed); saveDB(); renderInventoryTable(); renderProductGrid(); renderDashboard(); if($('footerSync')) $('footerSync').textContent=`${source} · ${DB.inventory.length} item · v20261225c`; if(!silent) toast(`Sinkronisasi (${source}) selesai: ${imported} baru, ${updated} diperbarui`,'success'); return {imported,updated,source};
-  } catch(err){ console.error(err); if($('footerSync')) $('footerSync').textContent='Sinkron gagal · v20261225c'; if(!silent) toast('Gagal menarik data sheet: '+(err.message||'periksa URL/izin akses'),'error'); return {error:err}; }
-  finally { if(btn){btn.disabled=false; btn.textContent=orig;} }
+    if(parsed.length===0 && txList.length===0){
+      if($('footerSync')) $('footerSync').textContent='Belum ada data · v20261225d';
+      if(!silent) toast('Data barang kosong dari '+(source||'sumber')+'. Pastikan tab "Stock" punya header + data.','warn');
+      return {empty:true,source};
+    }
+    const inv=parsed.length?mergeInventoryRows(parsed):{imported:0,updated:0};
+    const tx=txList.length?mergeSheetTransactions(txList):{added:0,updated:0};
+    saveDB(); refreshAll();
+    const trxCount=DB.transactions.filter(x=>x.status==='done').length;
+    if($('footerSync')) $('footerSync').textContent=`${source} · ${DB.inventory.length} item · ${trxCount} trx · v20261225d`;
+    if(!silent) toast(`Sinkronisasi (${source}) selesai: ${inv.imported} barang baru, ${inv.updated} diperbarui, ${tx.added+tx.updated} transaksi`,'success');
+    return {imported:inv.imported,updated:inv.updated,txAdded:tx.added,txUpdated:tx.updated,source};
+  } catch(err){
+    console.error(err);
+    if($('footerSync')) $('footerSync').textContent='Sinkron gagal · v20261225d';
+    if(!silent) toast('Gagal menarik data sheet: '+(err.message||'periksa URL/izin akses'),'error');
+    return {error:err};
+  } finally { if(btn){ btn.disabled=false; btn.textContent=orig; } }
 }
 
 async function pushInventoryToSheet(){ const url=(SETTINGS.sheetWebhookUrl||'').trim(); if(!url) return; try{ const payload={type:'inventory',store:SETTINGS.storeName||'',exportedAt:nowISO(),rows:DB.inventory.map(p=>({tanggal:p.date||'',nama_item:p.name||'',stok:Number(p.stock)||0,item_dijual:Number(p.forSale)||0,hpp:Number(p.cost)||0,harga_jual:Number(p.price)||0,terjual:Number(p.sold)||0,catatan:p.note||''}))}; await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)}); } catch(e){ console.warn('pushInventoryToSheet failed',e); } }

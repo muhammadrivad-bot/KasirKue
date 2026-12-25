@@ -547,6 +547,10 @@ select.input { cursor: pointer; padding-right: 36px; background-image: url("data
 .action-btn:hover { background: #F5F7F6; border-color: var(--line); color: var(--ink); }
 .action-btn.danger:hover { background: #FBEAEA; border-color: #F2D6D6; color: #D15252; }
 
+.input-table { min-height: 36px; padding: 7px 10px; font-size: 0.8rem; }
+.copy-source-meta { font-size: 0.76rem; color: #6B7C76; white-space: nowrap; }
+
+
 /* ============ RESPONSIVE ============ */
 .sidebar-overlay {
   display: none; position: fixed; inset: 0; background: rgba(26,43,37,.28); z-index: 35;

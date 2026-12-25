@@ -388,6 +388,7 @@
                   <p class="panel-sub">Data yang dipakai kasir untuk jualan. Bisa disinkronkan via Google Sheets.</p>
                 </div>
                 <div class="panel-head-actions">
+                  <button class="btn-ghost btn-sm" id="btnOpenCopyInv">Salin dari Tanggal</button>
                   <label class="btn-ghost btn-sm file-btn">
                     <input type="file" id="importCsvInput" accept=".csv" hidden />
                     <span>Import CSV</span>
@@ -545,7 +546,10 @@
                   <button class="btn-primary" id="btnSaveSheetConfig">Simpan Konfigurasi</button>
                 </div>
               </div>
-              <p class="field-hint" style="margin-top:10px;">Template spreadsheet Anda: <a class="link" href="https://docs.google.com/spreadsheets/d/1373xnOyE8Q8_cne2B7LRv06lRCKA_suCQ0Fevfsmx_E/edit?usp=sharing" target="_blank" rel="noopener">Buka Google Sheets</a>. Karena web app ini berjalan lokal (tanpa server), sinkronisasi tulis ke sheet memakai Apps Script Web App; tarik data memakai URL CSV "Publish to web".</p>
+              <p class="field-hint" style="margin-top:10px;">
+                <strong>Penting agar semua device terkoneksi:</strong> simpan data ke satu sumber yang sama. Cara paling mudah: deploy Google Apps Script (<code>google-apps-script.gs</code>) sebagai Web App lalu tempel URL-nya ke kolom "URL Web App" di atas. Aplikasi akan <strong>otomatis tarik data</strong> dari sheet saat dibuka, dan akan <strong>mengirim perubahan</strong> (input barang / transaksi) ke sheet. Semua HP/laptop yang memakai URL web app yang sama + URL Web App yang sama akan melihat data yang sama.
+                <br><br>Template spreadsheet Anda: <a class="link" href="https://docs.google.com/spreadsheets/d/1373xnOyE8Q8_cne2B7LRv06lRCKA_suCQ0Fevfsmx_E/edit?usp=sharing" target="_blank" rel="noopener">Buka Google Sheets</a>.
+              </p>
             </div>
 
             <div class="panel">
@@ -645,6 +649,53 @@
       </div>
       <div class="modal-body">
         <div class="held-list" id="heldList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Copy Inventory Modal -->
+  <div class="modal-overlay" id="copyInvModal">
+    <div class="modal" style="max-width:980px;">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Salin Barang dari Tanggal Sebelumnya</h3>
+          <p class="modal-sub">Pilih tanggal sumber, lalu sesuaikan stok (wajib) dan harga (opsional) untuk tanggal tujuan.</p>
+        </div>
+        <button class="icon-btn" id="btnCloseCopyInv" aria-label="Tutup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="field">
+            <label class="field-label" for="copySourceDate">Tanggal sumber</label>
+            <select id="copySourceDate" class="input"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="copyTargetDate">Tanggal tujuan (baru)</label>
+            <input type="date" id="copyTargetDate" class="input" />
+          </div>
+        </div>
+        <p class="field-hint" style="margin-bottom:10px;">Stok di tanggal tujuan <strong>wajib diisi</strong>. Harga boleh dikosongkan untuk mengikuti harga sumber.</p>
+        <div class="table-wrap" style="max-height:52vh;overflow:auto;border:1px solid #EEF1F0;border-radius:12px;">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Nama Item</th>
+                <th>Stok Sumber</th>
+                <th>Harga Sumber</th>
+                <th>Stok Baru (wajib)</th>
+                <th>Harga Baru (opsional)</th>
+                <th>Item Dijual</th>
+              </tr>
+            </thead>
+            <tbody id="copyInvBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" id="btnCancelCopyInv">Batal</button>
+        <button class="btn-primary" id="btnApplyCopyInv">Salin ke Tanggal Tujuan</button>
       </div>
     </div>
   </div>

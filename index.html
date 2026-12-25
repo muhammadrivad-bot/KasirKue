@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KasirKu — POS & Inventori</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="8" height="8" rx="2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="3" y="13" width="8" height="8" rx="2" fill="currentColor" opacity=".55"/><rect x="13" y="13" width="8" height="8" rx="2" fill="currentColor" opacity=".85"/></svg>
+        </div>
+        <div class="brand-name">
+          <span class="brand-title">KasirKu</span>
+          <span class="brand-sub">POS & Inventori</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Navigasi utama">
+        <p class="nav-section">MENU</p>
+        <button class="nav-item active" data-page="dashboard">
+          <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-page="pos">
+          <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-13z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6L5 3H2"/></svg></span>
+          <span>Kasir / POS</span>
+          <span class="nav-badge" id="cartBadge">0</span>
+        </button>
+        <button class="nav-item" data-page="inventory">
+          <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7.3 12 12l8.7-4.7M12 22V12"/></svg></span>
+          <span>Input Barang</span>
+        </button>
+        <button class="nav-item" data-page="transactions">
+          <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span>
+          <span>Riwayat Transaksi</span>
+        </button>
+
+        <p class="nav-section">PENGATURAN</p>
+        <button class="nav-item" data-page="settings">
+          <span class="nav-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.5.2z"/></svg></span>
+          <span>Pengaturan & Data</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="store-card">
+          <div class="store-avatar" id="storeAvatar">T</div>
+          <div class="store-meta">
+            <p class="store-name" id="storeNameDisplay">Toko Saya</p>
+            <p class="store-role">Administrator</p>
+          </div>
+        </div>
+        <p class="sidebar-date" id="sidebarDate"></p>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Buka menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div>
+            <p class="page-eyebrow" id="pageEyebrow">Ringkasan bisnis</p>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="date-pill" id="datePill">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="vertical-align:-2px"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span id="headerDate"></span>
+          </div>
+          <button class="btn-primary btn-sm topbar-cta" id="quickPosBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Transaksi Baru</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+
+        <!-- ==================== DASHBOARD ==================== -->
+        <section class="page active" id="page-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon kpi-icon-teal">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <span class="kpi-label-pill">Hari ini</span>
+              </div>
+              <p class="kpi-label">Total Omzet</p>
+              <p class="kpi-value" id="kpiOmzet">Rp 0</p>
+              <p class="kpi-note" id="kpiOmzetNote"><span class="muted">Dari transaksi selesai hari ini</span></p>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon kpi-icon-blue">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg>
+                </div>
+                <span class="kpi-label-pill">Hari ini</span>
+              </div>
+              <p class="kpi-label">Total Transaksi</p>
+              <p class="kpi-value" id="kpiTx">0</p>
+              <p class="kpi-note" id="kpiTxNote"><span class="muted">Transaksi selesai</span></p>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon kpi-icon-violet">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                </div>
+                <span class="kpi-label-pill">Rata-rata</span>
+              </div>
+              <p class="kpi-label">Nilai Rata-rata Transaksi</p>
+              <p class="kpi-value" id="kpiAvg">Rp 0</p>
+              <p class="kpi-note muted">Omzet / jumlah transaksi</p>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon kpi-icon-amber">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7l-8 8-4-4-5 5"/><path d="M16 7h4v4"/></svg>
+                </div>
+                <span class="kpi-label-pill">Hari ini</span>
+              </div>
+              <p class="kpi-label">Produk Terjual</p>
+              <p class="kpi-value" id="kpiSold">0</p>
+              <p class="kpi-note muted">Total item keluar</p>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon kpi-icon-green">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                </div>
+                <span class="kpi-label-pill kpi-label-pill-soft">Profit</span>
+              </div>
+              <p class="kpi-label">Gross Profit</p>
+              <p class="kpi-value" id="kpiProfit">Rp 0</p>
+              <p class="kpi-note muted">Omzet - modal (HPP)</p>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <div class="kpi-icon kpi-icon-rose">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.7-2.8-1.7-1.8 0-3.2 1.1-3.2 2.7 0 1.7 1.3 2.4 3.5 2.8 2.2.4 3.5 1.1 3.5 2.8 0 1.6-1.4 2.7-3.2 2.7-1.6 0-2.9-.9-3.3-2.2M12 6v2m0 8v2"/></svg>
+                </div>
+                <span class="kpi-label-pill kpi-label-pill-soft">Margin</span>
+              </div>
+              <p class="kpi-label">Gross Margin</p>
+              <p class="kpi-value" id="kpiMargin">0%</p>
+              <p class="kpi-note muted">Profit / omzet</p>
+            </div>
+          </div>
+          <div class="panel chart-panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Grafik Penjualan</h2>
+                <p class="panel-sub">Pergerakan omzet berdasarkan periode</p>
+              </div>
+              <div class="segmented" id="salesRangeTabs">
+                <button class="seg-btn" data-range="daily">Harian</button>
+                <button class="seg-btn active" data-range="weekly">Mingguan</button>
+                <button class="seg-btn" data-range="monthly">Bulanan</button>
+              </div>
+            </div>
+            <div class="chart-wrap chart-wrap-lg">
+              <canvas id="salesChart"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Top 10 Produk Terlaris</h2>
+                  <p class="panel-sub">Berdasarkan jumlah unit terjual</p>
+                </div>
+                <span class="panel-badge">Semua waktu</span>
+              </div>
+              <div class="chart-wrap chart-wrap-md">
+                <canvas id="topProductsChart"></canvas>
+              </div>
+              <div class="table-wrap table-wrap-compact" id="topProductsTableWrap">
+                <table class="table">
+                  <thead><tr><th>#</th><th>Produk</th><th>Terjual</th><th>Omzet</th></tr></thead>
+                  <tbody id="topProductsBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-col">
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Stok Menipis</h2>
+                    <p class="panel-sub">Produk yang perlu segera di-restock</p>
+                  </div>
+                  <span class="panel-badge panel-badge-warn" id="lowStockCount">0</span>
+                </div>
+                <div class="low-stock-list" id="lowStockList"></div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <div>
+                    <h2 class="panel-title">Metode Pembayaran</h2>
+                    <p class="panel-sub">Distribusi pembayaran hari ini</p>
+                  </div>
+                </div>
+                <div class="payment-split">
+                  <div class="chart-wrap chart-wrap-sm chart-wrap-donut">
+                    <canvas id="paymentChart"></canvas>
+                  </div>
+                  <div class="payment-legend" id="paymentLegend"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- ==================== POS / KASIR ==================== -->
+        <section class="page" id="page-pos">
+          <div class="pos-layout">
+            <div class="panel pos-catalog">
+              <div class="pos-catalog-head">
+                <div class="search-wrap">
+                  <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                  <input type="text" id="posSearch" class="input search-input" placeholder="Cari produk berdasarkan nama..." autocomplete="off" />
+                </div>
+                <div class="pos-catalog-meta">
+                  <span class="muted" id="posProductCount">0 produk</span>
+                </div>
+              </div>
+              <div class="product-grid" id="productGrid"></div>
+            </div>
+
+            <div class="panel pos-cart">
+              <div class="cart-head">
+                <div>
+                  <h2 class="panel-title">Keranjang</h2>
+                  <p class="panel-sub" id="cartMeta">0 item</p>
+                </div>
+                <div class="cart-head-actions">
+                  <button class="btn-ghost btn-sm" id="btnHoldCart" title="Simpan transaksi untuk nanti">Hold</button>
+                  <button class="btn-ghost btn-sm danger-text" id="btnClearCart" title="Kosongkan keranjang">Kosongkan</button>
+                </div>
+              </div>
+
+              <div class="held-bar" id="heldBar" style="display:none;">
+                <button class="held-bar-btn" id="btnResumeHeld">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                  <span><span id="heldCount">0</span> transaksi ditahan</span>
+                </button>
+              </div>
+
+              <div class="cart-items" id="cartItems">
+                <div class="cart-empty" id="cartEmpty">
+                  <div class="cart-empty-icon">
+                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 6h15l-1.5 9h-13z"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M6 6L5 3H2"/></svg>
+                  </div>
+                  <p class="cart-empty-title">Keranjang kosong</p>
+                  <p class="cart-empty-sub">Klik produk untuk menambahkannya ke transaksi</p>
+                </div>
+              </div>
+
+              <div class="cart-summary">
+                <div class="summary-row">
+                  <span>Subtotal</span>
+                  <span id="cartSubtotal">Rp 0</span>
+                </div>
+                <div class="summary-row summary-total">
+                  <span>Total</span>
+                  <span id="cartTotal">Rp 0</span>
+                </div>
+              </div>
+
+              <div class="payment-section">
+                <p class="field-label">Metode Pembayaran</p>
+                <div class="pay-methods" id="payMethods">
+                  <label class="pay-method active">
+                    <input type="radio" name="payMethod" value="Tunai" checked />
+                    <span class="pay-method-icon">💵</span>
+                    <span class="pay-method-name">Tunai</span>
+                  </label>
+                  <label class="pay-method">
+                    <input type="radio" name="payMethod" value="Transfer Bank" />
+                    <span class="pay-method-icon">🏦</span>
+                    <span class="pay-method-name">Transfer</span>
+                  </label>
+                  <label class="pay-method">
+                    <input type="radio" name="payMethod" value="QRIS" />
+                    <span class="pay-method-icon">📱</span>
+                    <span class="pay-method-name">QRIS</span>
+                  </label>
+                </div>
+
+                <div class="cash-block" id="cashBlock">
+                  <label class="field-label" for="cashReceived">Uang Diterima</label>
+                  <div class="input-affix-wrap">
+                    <span class="input-affix">Rp</span>
+                    <input type="number" id="cashReceived" class="input input-affixed" placeholder="0" min="0" />
+                  </div>
+                  <div class="quick-cash" id="quickCash"></div>
+                  <div class="change-row">
+                    <span>Kembalian</span>
+                    <span class="change-value" id="changeValue">Rp 0</span>
+                  </div>
+                </div>
+
+                <div class="noncash-block" id="noncashBlock" style="display:none;">
+                  <label class="field-label" for="paymentRef">Referensi / Catatan (opsional)</label>
+                  <input type="text" id="paymentRef" class="input" placeholder="Contoh: nama pengirim / ID transaksi" />
+                  <p class="field-hint">Pembayaran dicatat sebagai diterima (tanpa gateway).</p>
+                </div>
+              </div>
+
+              <button class="btn-primary btn-block btn-pay" id="btnPay">
+                <span>Proses Pembayaran</span>
+                <span class="btn-pay-amount" id="btnPayAmount">Rp 0</span>
+              </button>
+            </div>
+          </div>
+        </section>
+        <!-- ==================== INPUT BARANG / INVENTORI ==================== -->
+        <section class="page" id="page-inventory">
+          <div class="inventory-layout">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Input Barang</h2>
+                  <p class="panel-sub">Catat stok, item dijual, dan harga per tanggal. Tersimpan ke database lokal (bisa diekspor ke spreadsheet).</p>
+                </div>
+              </div>
+
+              <form id="inventoryForm" class="form-grid" autocomplete="off">
+                <div class="field">
+                  <label class="field-label" for="invDate">Tanggal</label>
+                  <input type="date" id="invDate" class="input" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="invName">Nama Item / Barang</label>
+                  <input type="text" id="invName" class="input" placeholder="Contoh: Kopi Susu 250ml" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="invStock">Total Stok (per tanggal)</label>
+                  <input type="number" id="invStock" class="input" placeholder="0" min="0" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="invSold">Item Akan Dijual (qty)</label>
+                  <input type="number" id="invSold" class="input" placeholder="0" min="0" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="invCost">Harga Modal / HPP (Rp)</label>
+                  <input type="number" id="invCost" class="input" placeholder="0" min="0" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="invPrice">Harga Jual (per tanggal)</label>
+                  <div class="input-affix-wrap">
+                    <span class="input-affix">Rp</span>
+                    <input type="number" id="invPrice" class="input input-affixed" placeholder="0" min="0" required />
+                  </div>
+                </div>
+                <div class="field field-span-2">
+                  <label class="field-label" for="invNote">Catatan (opsional)</label>
+                  <input type="text" id="invNote" class="input" placeholder="Contoh: batch pagi, promo, dll." />
+                </div>
+                <div class="field field-span-2 form-actions">
+                  <button type="button" class="btn-ghost" id="btnResetInv">Reset</button>
+                  <button type="submit" class="btn-primary" id="btnSaveInv">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+                    <span>Simpan ke Database</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Database Barang (Stok & Harga)</h2>
+                  <p class="panel-sub">Data yang dipakai kasir untuk jualan. Bisa disinkronkan via Google Sheets.</p>
+                </div>
+                <div class="panel-head-actions">
+                  <label class="btn-ghost btn-sm file-btn">
+                    <input type="file" id="importCsvInput" accept=".csv" hidden />
+                    <span>Import CSV</span>
+                  </label>
+                  <button class="btn-ghost btn-sm" id="btnExportInv">Export CSV</button>
+                </div>
+              </div>
+              <div class="filter-bar">
+                <div class="search-wrap search-wrap-sm">
+                  <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                  <input type="text" id="invSearch" class="input search-input" placeholder="Cari nama barang..." />
+                </div>
+                <input type="date" id="invFilterDate" class="input input-sm" />
+                <button class="btn-ghost btn-sm" id="btnClearInvFilter">Semua tanggal</button>
+              </div>
+              <div class="table-wrap">
+                <table class="table" id="invTable">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Nama Item</th>
+                      <th>Stok</th>
+                      <th>Akan Dijual</th>
+                      <th>HPP</th>
+                      <th>Harga Jual</th>
+                      <th>Nilai Stok</th>
+                      <th>Catatan</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="invTableBody"></tbody>
+                </table>
+              </div>
+              <div class="table-foot" id="invTableFoot"></div>
+            </div>
+          </div>
+        </section>
+        <!-- ==================== RIWAYAT TRANSAKSI ==================== -->
+        <section class="page" id="page-transactions">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Riwayat Transaksi</h2>
+                <p class="panel-sub">Daftar transaksi yang sudah selesai diproses</p>
+              </div>
+              <button class="btn-ghost btn-sm" id="btnExportTx">Export CSV</button>
+            </div>
+            <div class="filter-bar">
+              <div class="search-wrap search-wrap-sm">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <input type="text" id="txSearch" class="input search-input" placeholder="Cari no. transaksi / item..." />
+              </div>
+              <input type="date" id="txFilterDate" class="input input-sm" />
+              <select id="txFilterMethod" class="input input-sm">
+                <option value="">Semua metode</option>
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer Bank">Transfer Bank</option>
+                <option value="QRIS">QRIS</option>
+              </select>
+              <button class="btn-ghost btn-sm" id="btnClearTxFilter">Reset</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>No. Transaksi</th>
+                    <th>Waktu</th>
+                    <th>Item</th>
+                    <th>Metode</th>
+                    <th>Total</th>
+                    <th>Diterima</th>
+                    <th>Kembalian</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="txTableBody"></tbody>
+              </table>
+            </div>
+            <div class="table-foot" id="txTableFoot"></div>
+          </div>
+        </section>
+
+        <!-- ==================== PENGATURAN ==================== -->
+        <section class="page" id="page-settings">
+          <div class="settings-layout">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Profil Toko</h2>
+                  <p class="panel-sub">Informasi ini tampil di struk dan header</p>
+                </div>
+              </div>
+              <div class="form-grid">
+                <div class="field field-span-2">
+                  <label class="field-label" for="setStoreName">Nama Toko</label>
+                  <input type="text" id="setStoreName" class="input" placeholder="Nama toko Anda" />
+                </div>
+                <div class="field field-span-2">
+                  <label class="field-label" for="setStoreAddr">Alamat / Catatan Struk</label>
+                  <input type="text" id="setStoreAddr" class="input" placeholder="Alamat atau tagline toko" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="setLowStock">Batas stok menipis</label>
+                  <input type="number" id="setLowStock" class="input" min="0" value="5" />
+                </div>
+                <div class="field form-actions" style="align-self:end;">
+                  <button class="btn-primary" id="btnSaveSettings">Simpan Pengaturan</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Integrasi Google Spreadsheet</h2>
+                  <p class="panel-sub">Gunakan spreadsheet sebagai database barang (stok, item dijual, harga per tanggal)</p>
+                </div>
+                <span class="panel-badge panel-badge-soft">Opsional</span>
+              </div>
+              <div class="sheets-guide">
+                <div class="guide-step">
+                  <span class="guide-num">1</span>
+                  <div>
+                    <p class="guide-title">Siapkan sheet</p>
+                    <p class="guide-text">Buat tab/sheet dengan kolom header: <code>Tanggal</code>, <code>Nama Item</code>, <code>Stok</code>, <code>Item Dijual</code>, <code>HPP</code>, <code>Harga Jual</code>, <code>Catatan</code>.</p>
+                  </div>
+                </div>
+                <div class="guide-step">
+                  <span class="guide-num">2</span>
+                  <div>
+                    <p class="guide-title">Publish ke web (untuk dibaca aplikasi)</p>
+                    <p class="guide-text">Di Google Sheets: <strong>File → Share → Publish to web</strong> → pilih sheet yang dipakai → format <strong>CSV</strong> → Publish. Salin URL CSV-nya ke kolom di bawah.</p>
+                  </div>
+                </div>
+                <div class="guide-step">
+                  <span class="guide-num">3</span>
+                  <div>
+                    <p class="guide-title">Simpan balik ke spreadsheet (opsional, tanpa backend)</p>
+                    <p class="guide-text">Buat Google Apps Script (Web App) yang menerima POST JSON dan menulis ke sheet. Tempel URL Web App di bawah. Jika dikosongkan, data tetap tersimpan aman di browser & bisa diekspor CSV lalu di-import ke Google Sheets.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="form-grid" style="margin-top:16px;">
+                <div class="field field-span-2">
+                  <label class="field-label" for="setSheetCsv">URL CSV (Publish to web) — untuk tarik data</label>
+                  <input type="url" id="setSheetCsv" class="input" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" />
+                </div>
+                <div class="field field-span-2">
+                  <label class="field-label" for="setSheetWebhook">URL Web App (Apps Script) — untuk simpan data (opsional)</label>
+                  <input type="url" id="setSheetWebhook" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+                </div>
+                <div class="field field-span-2 form-actions">
+                  <button class="btn-ghost" id="btnPullSheet">Tarik dari Sheet</button>
+                  <button class="btn-primary" id="btnSaveSheetConfig">Simpan Konfigurasi</button>
+                </div>
+              </div>
+              <p class="field-hint" style="margin-top:10px;">Template spreadsheet Anda: <a class="link" href="https://docs.google.com/spreadsheets/d/1373xnOyE8Q8_cne2B7LRv06lRCKA_suCQ0Fevfsmx_E/edit?usp=sharing" target="_blank" rel="noopener">Buka Google Sheets</a>. Karena web app ini berjalan lokal (tanpa server), sinkronisasi tulis ke sheet memakai Apps Script Web App; tarik data memakai URL CSV "Publish to web".</p>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Data & Cadangan</h2>
+                  <p class="panel-sub">Ekspor/impor seluruh data aplikasi (barang, transaksi, pengaturan)</p>
+                </div>
+              </div>
+              <div class="backup-actions">
+                <button class="btn-ghost" id="btnExportBackup">Export Backup (JSON)</button>
+                <label class="btn-ghost file-btn">
+                  <input type="file" id="importBackupInput" accept=".json" hidden />
+                  <span>Import Backup (JSON)</span>
+                </label>
+                <button class="btn-ghost" id="btnClearAll">Kosongkan Semua Data</button>
+                <button class="btn-ghost danger-text" id="btnResetDemo">Reset ke Data Contoh</button>
+              </div>
+              <p class="field-hint" style="margin-top:12px;">Data disimpan di browser (localStorage) perangkat ini. Gunakan <strong>Kosongkan Semua Data</strong> untuk mulai dari nol, atau <strong>Reset ke Data Contoh</strong> untuk mengembalikan data demo. Gunakan Export Backup untuk memindahkan data ke perangkat lain.</p>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <footer class="footer">
+        <span>© <span id="footerYear"></span> <span id="footerStore">KasirKu</span> · POS & Inventori</span>
+        <span class="footer-right">Data tersimpan lokal di perangkat ini</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Receipt / Success Modal -->
+  <div class="modal-overlay" id="receiptModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-head-left">
+          <div class="success-badge">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 6 9 17l-5-5"/></svg>
+          </div>
+          <div>
+            <h3 class="modal-title">Pembayaran Berhasil</h3>
+            <p class="modal-sub" id="receiptSub">Transaksi telah disimpan</p>
+          </div>
+        </div>
+        <button class="icon-btn" id="btnCloseReceipt" aria-label="Tutup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="receipt" id="receiptArea">
+          <div class="receipt-brand">
+            <p class="receipt-store" id="rStore">Toko Saya</p>
+            <p class="receipt-addr" id="rAddr"></p>
+          </div>
+          <div class="receipt-meta">
+            <div><span>No. Transaksi</span><strong id="rId"></strong></div>
+            <div><span>Tanggal</span><strong id="rDate"></strong></div>
+            <div><span>Kasir</span><strong>Administrator</strong></div>
+          </div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-items" id="rItems"></div>
+          <div class="receipt-divider"></div>
+          <div class="receipt-totals">
+            <div class="receipt-total-row"><span>Total</span><strong id="rTotal"></strong></div>
+            <div class="receipt-total-row"><span>Metode</span><span id="rMethod"></span></div>
+            <div class="receipt-total-row" id="rCashRow"><span>Diterima</span><span id="rCash"></span></div>
+            <div class="receipt-total-row receipt-change" id="rChangeRow"><span>Kembalian</span><strong id="rChange"></strong></div>
+          </div>
+          <div class="receipt-footer">
+            <p>Terima kasih atas kunjungan Anda!</p>
+            <p class="receipt-footer-sub">— <span id="rStoreFoot">KasirKu</span> —</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" id="btnPrintReceipt">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+          <span>Cetak Struk</span>
+        </button>
+        <button class="btn-primary" id="btnNewTx">Transaksi Baru</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Held Transactions Modal -->
+  <div class="modal-overlay" id="heldModal">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Transaksi Ditahan</h3>
+          <p class="modal-sub">Pilih transaksi untuk dilanjutkan</p>
+        </div>
+        <button class="icon-btn" id="btnCloseHeld" aria-label="Tutup">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="held-list" id="heldList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic confirm modal -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal modal-xs">
+      <div class="modal-head">
+        <h3 class="modal-title" id="confirmTitle">Konfirmasi</h3>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-msg" id="confirmMsg"></p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-ghost" id="confirmCancel">Batal</button>
+        <button class="btn-primary btn-danger" id="confirmOk">Ya, lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

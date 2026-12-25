@@ -55,7 +55,7 @@
         <div class="store-card">
           <div class="store-avatar" id="storeAvatar">T</div>
           <div class="store-meta">
-            <p class="store-name" id="storeNameDisplay">Toko Saya</p>
+            <p class="store-name" id="storeNameDisplay">Kedai Sari Enak</p>
             <p class="store-role">Administrator</p>
           </div>
         </div>
@@ -248,6 +248,10 @@
                   <p class="panel-sub" id="cartMeta">0 item</p>
                 </div>
                 <div class="cart-head-actions">
+                  <button class="btn-primary btn-sm cart-pay-top" id="btnPayTop" title="Langsung ke pembayaran">
+                    <span>Bayar</span>
+                    <span id="btnPayTopAmount">Rp 0</span>
+                  </button>
                   <button class="btn-ghost btn-sm" id="btnHoldCart" title="Simpan transaksi untuk nanti">Hold</button>
                   <button class="btn-ghost btn-sm danger-text" id="btnClearCart" title="Kosongkan keranjang">Kosongkan</button>
                 </div>
@@ -282,6 +286,10 @@
               </div>
 
               <div class="payment-section">
+                <div class="field" style="margin-bottom:12px;">
+                  <label class="field-label" for="customerName">Nama Pelanggan (opsional)</label>
+                  <input type="text" id="customerName" class="input" placeholder="Contoh: Bu Ani / Pak Budi" />
+                </div>
                 <p class="field-label">Metode Pembayaran</p>
                 <div class="pay-methods" id="payMethods">
                   <label class="pay-method active">
@@ -335,7 +343,7 @@
               <div class="panel-head">
                 <div>
                   <h2 class="panel-title">Input Barang</h2>
-                  <p class="panel-sub">Catat stok, item dijual, dan harga per tanggal. Tersimpan ke database lokal (bisa diekspor ke spreadsheet).</p>
+                  <p class="panel-sub">Isi stok untuk hari ini saja. Saat hari berganti, stok mulai dari 0 dan perlu diisi ulang. Semua stok yang diisi otomatis bisa dijual.</p>
                 </div>
               </div>
 
@@ -349,12 +357,12 @@
                   <input type="text" id="invName" class="input" placeholder="Contoh: Kopi Susu 250ml" required />
                 </div>
                 <div class="field">
-                  <label class="field-label" for="invStock">Total Stok (per tanggal)</label>
+                  <label class="field-label" for="invStock">Stok Hari Ini (qty)</label>
                   <input type="number" id="invStock" class="input" placeholder="0" min="0" required />
                 </div>
                 <div class="field">
-                  <label class="field-label" for="invSold">Item Akan Dijual (qty)</label>
-                  <input type="number" id="invSold" class="input" placeholder="0" min="0" required />
+                  <label class="field-label" for="invDateInfo">Info hari</label>
+                  <div class="input input-static" id="invDateInfo">Stok hari baru mulai dari 0. Isi stok yang tersedia hari ini.</div>
                 </div>
                 <div class="field">
                   <label class="field-label" for="invCost">Harga Modal / HPP (Rp)</label>
@@ -372,10 +380,10 @@
                   <input type="text" id="invNote" class="input" placeholder="Contoh: batch pagi, promo, dll." />
                 </div>
                 <div class="field field-span-2 form-actions">
-                  <button type="button" class="btn-ghost" id="btnResetInv">Reset</button>
+                  <button type="button" class="btn-ghost" id="btnResetInv">Reset Form</button>
                   <button type="submit" class="btn-primary" id="btnSaveInv">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
-                    <span>Simpan ke Database</span>
+                    <span>Simpan Stok Hari Ini</span>
                   </button>
                 </div>
               </form>
@@ -411,7 +419,7 @@
                       <th>Tanggal</th>
                       <th>Nama Item</th>
                       <th>Stok</th>
-                      <th>Akan Dijual</th>
+                      <th>Terjual</th>
                       <th>HPP</th>
                       <th>Harga Jual</th>
                       <th>Nilai Stok</th>
@@ -434,7 +442,10 @@
                 <h2 class="panel-title">Riwayat Transaksi</h2>
                 <p class="panel-sub">Daftar transaksi yang sudah selesai diproses</p>
               </div>
-              <button class="btn-ghost btn-sm" id="btnExportTx">Export CSV</button>
+              <div class="panel-head-actions">
+                <button class="btn-ghost btn-sm danger-text" id="btnResetToday">Reset Data Hari Ini</button>
+                <button class="btn-ghost btn-sm" id="btnExportTx">Export CSV</button>
+              </div>
             </div>
             <div class="filter-bar">
               <div class="search-wrap search-wrap-sm">
@@ -577,7 +588,7 @@
 
       <footer class="footer">
         <span>© <span id="footerYear"></span> <span id="footerStore">KasirKu</span> · POS & Inventori</span>
-        <span class="footer-right" id="footerSync">Sinkron Google Sheet · v20261225d</span>
+        <span class="footer-right" id="footerSync">Sinkron Google Sheet · v20261225g</span>
       </footer>
     </div>
   </div>
@@ -602,12 +613,13 @@
       <div class="modal-body">
         <div class="receipt" id="receiptArea">
           <div class="receipt-brand">
-            <p class="receipt-store" id="rStore">Toko Saya</p>
+            <p class="receipt-store" id="rStore">Kedai Sari Enak</p>
             <p class="receipt-addr" id="rAddr"></p>
           </div>
           <div class="receipt-meta">
             <div><span>No. Transaksi</span><strong id="rId"></strong></div>
             <div><span>Tanggal</span><strong id="rDate"></strong></div>
+            <div id="rCustomerRow" style="display:none;"><span>Pelanggan</span><strong id="rCustomer"></strong></div>
             <div><span>Kasir</span><strong>Administrator</strong></div>
           </div>
           <div class="receipt-divider"></div>
@@ -686,7 +698,6 @@
                 <th>Harga Sumber</th>
                 <th>Stok Baru (wajib)</th>
                 <th>Harga Baru (opsional)</th>
-                <th>Item Dijual</th>
               </tr>
             </thead>
             <tbody id="copyInvBody"></tbody>
